@@ -1,154 +1,193 @@
-import React from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import TargetForm from '../components/TargetForm';
+import CalorieSummary from '../components/CalorieSummary';
+import FoodSearch from '../components/FoodSearch';
+import MealList from '../components/MealList';
+import {
+  getCalorieTarget,
+  getMealsByDate,
+  getMealSummaryByDate,
+} from '../api';
 
 /**
- * Role-Based User Dashboard (Role: STUDENT)
- * 
- * Accessible only to authenticated students.
- * Displays user welcome greeting, authentication metadata,
- * and placeholder cards for future increments.
+ * Dashboard (Increment 3)
+ *
+ * Shows:
+ *  - Calorie Target (set / update)
+ *  - Calorie Summary for the selected date (with exceeded warning)
+ *  - Food Search (barcode or name) with "Add to Diary" action
+ *  - Meal List grouped by type (Breakfast / Lunch / Dinner / Snack)
+ *
+ * All data is re-fetched whenever the selected date changes or a meal
+ * is logged / deleted.
  */
 export default function Dashboard() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
 
-  const handleLogout = async () => {
-    await logout();
-    navigate('/login');
+  // ── State ──────────────────────────────────────────────────────────
+  // today's date in YYYY-MM-DD format, used as the default selected date
+  const todayStr = () => new Date().toISOString().split('T')[0];
+
+  const [selectedDate, setSelectedDate] = useState(todayStr());
+  const [target, setTarget]       = useState(null);   // { id, dailyCalories, updatedAt }
+  const [meals, setMeals]         = useState([]);      // array of MealEntryResponse
+  const [summary, setSummary]     = useState(null);    // MealSummaryResponse
+  const [loading, setLoading]     = useState(true);
+  const [error, setError]         = useState('');
+
+  // ── Redirect if not authenticated ─────────────────────────────────
+  useEffect(() => {
+    if (!user) {
+      navigate('/login');
+    }
+  }, [user, navigate]);
+
+  // ── Data fetching ──────────────────────────────────────────────────
+  /**
+   * Fetch calorie target (once on mount — target is not date-specific).
+   */
+  const fetchTarget = useCallback(async () => {
+    try {
+      const data = await getCalorieTarget();
+      setTarget(data); // null if no target set yet
+    } catch {
+      // 404 means no target set yet — treat as null
+      setTarget(null);
+    }
+  }, []);
+
+  /**
+   * Fetch meals and summary for a given date.
+   */
+  const fetchMealsAndSummary = useCallback(async (date) => {
+    try {
+      const [mealsData, summaryData] = await Promise.all([
+        getMealsByDate(date),
+        getMealSummaryByDate(date),
+      ]);
+      setMeals(mealsData || []);
+      setSummary(summaryData || null);
+    } catch (err) {
+      setError('Failed to load meal data. Please refresh.');
+      setMeals([]);
+      setSummary(null);
+    }
+  }, []);
+
+  // Initial load
+  useEffect(() => {
+    if (!user) return;
+    setLoading(true);
+    setError('');
+    Promise.all([fetchTarget(), fetchMealsAndSummary(selectedDate)]).finally(() =>
+      setLoading(false)
+    );
+  }, [user]); // only run on mount / user change
+
+  // Re-fetch meals + summary whenever the date changes (not on first mount,
+  // which is handled above)
+  const isFirstRender = React.useRef(true);
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    fetchMealsAndSummary(selectedDate);
+  }, [selectedDate, fetchMealsAndSummary]);
+
+  // ── Event handlers ─────────────────────────────────────────────────
+  /** Called when TargetForm saves a new/updated target. */
+  const handleTargetUpdated = (updatedTarget) => {
+    setTarget(updatedTarget);
+    // Refresh summary so the target value shown there is also updated
+    fetchMealsAndSummary(selectedDate);
   };
 
-  if (!user) {
-    return null;
-  }
+  /** Called when CalorieSummary date navigation changes the date. */
+  const handleDateChange = (newDate) => {
+    setSelectedDate(newDate);
+  };
+
+  /** Called after FoodSearch logs a meal ("Add to Diary"). */
+  const handleMealLogged = () => {
+    fetchMealsAndSummary(selectedDate);
+  };
+
+  /** Called after MealList deletes or manually adds a meal. */
+  const handleMealChanged = () => {
+    fetchMealsAndSummary(selectedDate);
+  };
+
+  // ── Render ─────────────────────────────────────────────────────────
+  if (!user) return null;
 
   return (
     <div className="dashboard-container">
-      {/* Student Welcome Header */}
+
+      {/* ── Welcome Banner (kept from Increment 1) ─────────────────── */}
       <section className="welcome-banner">
         <div className="welcome-text">
           <div className="badge-row">
             <span className="role-pill">ROLE: {user.role}</span>
             <span className={`provider-pill provider-${user.provider?.toLowerCase()}`}>
-              {user.provider === 'GOOGLE' ? 'Google Account' : 'Local Email Account'}
+              {user.provider === 'GOOGLE' ? 'Google Account' : 'Local Account'}
             </span>
           </div>
           <h1 className="welcome-title">
             Mabuhay, <span className="highlight-name">{user.fullName}</span>! 👋
           </h1>
           <p className="welcome-subtitle">
-            Logged in as <strong>{user.email}</strong>. Welcome to your NutriScan student calorie portal.
+            Track your daily nutrition below.
           </p>
-        </div>
-
-        <div className="welcome-actions">
-          <button onClick={handleLogout} className="btn-secondary-logout">
-            Sign Out
-          </button>
         </div>
       </section>
 
-      {/* Navigation Shortcuts for Increment 1 */}
-      <section className="dashboard-nav-card">
-        <h3>Portal Navigation</h3>
-        <div className="nav-card-items">
-          <button className="nav-shortcut active">
-            <span className="icon">📊</span>
-            <span>Dashboard</span>
-            <span className="tag-current">Active</span>
-          </button>
-
-          <button className="nav-shortcut disabled" disabled title="Coming in next increment">
-            <span className="icon">📷</span>
-            <span>Scan Packaged Food</span>
-            <span className="tag-soon">Next Increment</span>
-          </button>
-
-          <button className="nav-shortcut disabled" disabled title="Coming in next increment">
-            <span className="icon">📖</span>
-            <span>Food Diary</span>
-            <span className="tag-soon">Next Increment</span>
-          </button>
-
-          <button className="nav-shortcut disabled" disabled title="Coming in next increment">
-            <span className="icon">⚙️</span>
-            <span>Student Profile</span>
-            <span className="tag-soon">Next Increment</span>
-          </button>
+      {/* ── Global error banner ────────────────────────────────────── */}
+      {error && (
+        <div className="alert-exceeded" style={{ maxWidth: 900, margin: '0 auto 1rem' }}>
+          ⚠️ {error}
         </div>
-      </section>
+      )}
 
-      {/* Placeholder Cards as specified in SRS Increment 1 */}
-      <section className="dashboard-grid">
-        {/* Card 1: Calorie Target */}
-        <div className="dashboard-card placeholder-card">
-          <div className="card-top">
-            <span className="card-icon" aria-hidden="true">🎯</span>
-            <span className="coming-soon-badge">Coming in next increment</span>
-          </div>
-          <h3>Daily Calorie Target</h3>
-          <p className="card-description">
-            Your customized daily calorie budget based on your height, weight, and college activity level.
-          </p>
-          <div className="empty-state-visual">
-            <div className="placeholder-bar-track">
-              <div className="placeholder-bar-fill"></div>
-            </div>
-            <span className="empty-state-text">0 / 2,000 kcal (Placeholder)</span>
-          </div>
-          <div className="card-footer-note">
-            Barcode scanning and nutritional calculation will unlock here in Increment 2.
-          </div>
+      {/* ── Loading skeleton ──────────────────────────────────────── */}
+      {loading ? (
+        <div style={{ textAlign: 'center', padding: '3rem', color: '#6b7280' }}>
+          Loading your dashboard…
         </div>
+      ) : (
+        <div className="increment3-layout">
 
-        {/* Card 2: 7-Day History */}
-        <div className="dashboard-card placeholder-card">
-          <div className="card-top">
-            <span className="card-icon" aria-hidden="true">📅</span>
-            <span className="coming-soon-badge">Coming in next increment</span>
-          </div>
-          <h3>7-Day History</h3>
-          <p className="card-description">
-            Weekly log of your scanned packaged meals (instant noodles, canned goods, snacks, biscuits).
-          </p>
-          <div className="empty-state-visual table-placeholder">
-            <div className="placeholder-row">
-              <span className="ph-line short"></span>
-              <span className="ph-line mini"></span>
-            </div>
-            <div className="placeholder-row">
-              <span className="ph-line medium"></span>
-              <span className="ph-line mini"></span>
-            </div>
-            <div className="placeholder-row">
-              <span className="ph-line long"></span>
-              <span className="ph-line mini"></span>
-            </div>
-            <span className="empty-state-text">No diary records yet</span>
-          </div>
-          <div className="card-footer-note">
-            Barcode database integration will automatically log items here.
-          </div>
-        </div>
+          {/* 1. Daily Calorie Target — set / update */}
+          <TargetForm
+            target={target}
+            onTargetUpdated={handleTargetUpdated}
+          />
 
-        {/* Card 3: Student Quick Guide */}
-        <div className="dashboard-card info-card">
-          <div className="card-top">
-            <span className="card-icon" aria-hidden="true">💡</span>
-            <span className="status-badge-active">Increment 1 Ready</span>
-          </div>
-          <h3>Student Quick Guide</h3>
-          <p className="card-description">
-            Authentication and role-based session management are successfully active!
-          </p>
-          <ul className="guide-checklist">
-            <li>✅ PostgreSQL database stores your user account.</li>
-            <li>✅ Passwords are securely hashed with BCrypt.</li>
-            <li>✅ Spring Security maintains session cookies (JSESSIONID).</li>
-            <li>✅ Protected endpoints verify your <code>STUDENT</code> role.</li>
-          </ul>
+          {/* 2. Calorie Summary — date navigation + totals + exceeded warning */}
+          <CalorieSummary
+            summary={summary}
+            selectedDate={selectedDate}
+            onDateChange={handleDateChange}
+          />
+
+          {/* 3. Food Search — barcode / name → "Add to Diary" */}
+          <FoodSearch
+            selectedDate={selectedDate}
+            onMealLogged={handleMealLogged}
+          />
+
+          {/* 4. Meal List — grouped by Breakfast / Lunch / Dinner / Snack */}
+          <MealList
+            meals={meals}
+            selectedDate={selectedDate}
+            onMealChanged={handleMealChanged}
+          />
+
         </div>
-      </section>
+      )}
     </div>
   );
 }

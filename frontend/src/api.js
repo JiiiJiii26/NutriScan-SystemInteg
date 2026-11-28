@@ -8,7 +8,6 @@
 const API_BASE_URL = 'http://localhost:8081';
 
 export async function apiFetch(endpoint, options = {}) {
-  // Use relative path if proxied, or full URL to localhost:8080
   const url = endpoint.startsWith('http') ? endpoint : `${API_BASE_URL}${endpoint}`;
 
   const headers = {
@@ -48,3 +47,29 @@ export async function apiFetch(endpoint, options = {}) {
 
   return data;
 }
+
+// =========================================================
+// Increment 3 API Helpers
+// =========================================================
+
+// Daily Calorie Target
+export const getCalorieTarget = () => apiFetch('/api/target');
+export const updateCalorieTarget = (dailyCalories) => apiFetch('/api/target', {
+  method: 'POST',
+  body: JSON.stringify({ dailyCalories: Number(dailyCalories) }),
+});
+
+// Meals & Diary
+export const getMealsByDate = (date) => apiFetch(`/api/meals?date=${date}`);
+export const getMealSummaryByDate = (date) => apiFetch(`/api/meals/summary?date=${date}`);
+export const logNewMeal = (mealData) => apiFetch('/api/meals', {
+  method: 'POST',
+  body: JSON.stringify(mealData),
+});
+export const removeMeal = (mealId) => apiFetch(`/api/meals/${mealId}`, {
+  method: 'DELETE',
+});
+
+// Open Food Facts Product Lookup
+export const fetchProductByBarcode = (barcode) => apiFetch(`/api/products/barcode/${encodeURIComponent(barcode)}`);
+export const searchProductsByName = (name) => apiFetch(`/api/products/search?name=${encodeURIComponent(name)}`);

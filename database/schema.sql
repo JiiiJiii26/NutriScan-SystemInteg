@@ -1,6 +1,6 @@
 -- ===========================================================
--- NutriScan Database Schema - Increment 1 & 2
--- Tables: users, password_reset_tokens
+-- NutriScan Database Schema - Increment 1, 2, & 3
+-- Tables: users, password_reset_tokens, calorie_targets, meal_entries
 -- ===========================================================
 
 -- 1. Users Table
@@ -29,3 +29,28 @@ CREATE TABLE IF NOT EXISTS password_reset_tokens (
 
 -- Index on token for quick lookups
 CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_token ON password_reset_tokens(token);
+
+-- 3. Calorie Targets Table (Increment 3)
+CREATE TABLE IF NOT EXISTS calorie_targets (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+    daily_calories INT NOT NULL,
+    updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+-- 4. Meal Entries Table (Increment 3)
+CREATE TABLE IF NOT EXISTS meal_entries (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    entry_date DATE NOT NULL,
+    meal_type VARCHAR(20) NOT NULL,
+    product_name VARCHAR(255) NOT NULL,
+    barcode VARCHAR(100),
+    servings DOUBLE PRECISION NOT NULL DEFAULT 1.0,
+    calories_per_serving INT NOT NULL,
+    total_calories INT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+-- Index on user and entry_date for fast meal lookups
+CREATE INDEX IF NOT EXISTS idx_meal_entries_user_date ON meal_entries(user_id, entry_date);

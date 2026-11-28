@@ -13,12 +13,13 @@ import org.springframework.security.web.context.HttpSessionSecurityContextReposi
 import org.springframework.security.web.context.SecurityContextRepository;
 
 /**
- * Spring Security configuration for NutriScan (Increments 1 & 2):
+ * Spring Security configuration for NutriScan (Increments 1, 2, & 3):
  * - Session-based authentication with JSESSIONID
  * - BCrypt password hashing
  * - CORS configuration for React frontend (localhost:5173)
  * - Public endpoints: registration, local login, forgot-password, reset-password
- * - Protected endpoints: /api/me, /api/profile/**, /api/auth/change-password
+ * - Protected endpoints: /api/me, /api/profile/**, /api/auth/change-password,
+ *   /api/target/**, /api/meals/**, /api/products/**
  */
 @Configuration
 @EnableWebSecurity
@@ -50,9 +51,12 @@ public class SecurityConfig {
                 .requestMatchers("/api/auth/forgot-password", "/api/auth/reset-password").permitAll()
                 // Other auth endpoints (login, register, logout)
                 .requestMatchers("/api/auth/**").permitAll()
-                // Student Profile and Me endpoints require authentication
+                // Protected Student features (Increment 1, 2, 3)
                 .requestMatchers("/api/profile/**").authenticated()
                 .requestMatchers("/api/me").authenticated()
+                .requestMatchers("/api/target/**").authenticated()
+                .requestMatchers("/api/meals/**").authenticated()
+                .requestMatchers("/api/products/**").authenticated()
                 // Other endpoints (root status, OAuth2 callbacks, static resources)
                 .anyRequest().permitAll()
             )
