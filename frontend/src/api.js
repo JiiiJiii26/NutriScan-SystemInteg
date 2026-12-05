@@ -23,7 +23,14 @@ export async function apiFetch(endpoint, options = {}) {
     credentials: 'include',
   };
 
-  const response = await fetch(url, config);
+  let response;
+  try {
+    response = await fetch(url, config);
+  } catch (networkErr) {
+    const error = new Error('Unable to connect to the server. Please try again later.');
+    error.status = 0;
+    throw error;
+  }
 
   // Try to parse JSON response body
   let data = null;

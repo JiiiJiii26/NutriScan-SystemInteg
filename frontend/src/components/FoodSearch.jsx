@@ -214,6 +214,7 @@ export default function FoodSearch({ selectedDate, onMealLogged }) {
                     id="mealTypeSelect"
                     value={mealType}
                     onChange={(e) => setMealType(e.target.value)}
+                    disabled={addingMeal}
                     className="select-input"
                   >
                     <option value="BREAKFAST">🍳 Breakfast</option>
@@ -233,6 +234,7 @@ export default function FoodSearch({ selectedDate, onMealLogged }) {
                     value={servings}
                     onChange={(e) => setServings(e.target.value)}
                     required
+                    disabled={addingMeal}
                     className="servings-input"
                   />
                 </div>
