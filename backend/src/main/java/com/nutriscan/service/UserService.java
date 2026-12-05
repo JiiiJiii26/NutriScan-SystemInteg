@@ -36,6 +36,7 @@ public class UserService {
     /**
      * Find a user by email address.
      */
+    @Transactional(readOnly = true)
     public Optional<User> findByEmail(String email) {
         if (email == null) return Optional.empty();
         return userRepository.findByEmail(email.trim().toLowerCase());

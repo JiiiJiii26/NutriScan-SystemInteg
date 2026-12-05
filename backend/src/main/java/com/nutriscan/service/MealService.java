@@ -34,7 +34,7 @@ public class MealService {
      * Create and record a new meal entry for the user.
      * Calculates totalCalories = servings * caloriesPerServing.
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public MealEntryResponse logMeal(User user, MealEntryRequest request) {
         if (request.getServings() == null || request.getServings() <= 0) {
             throw new IllegalArgumentException("Servings must be greater than zero");
@@ -97,7 +97,7 @@ public class MealService {
     /**
      * Delete an entry, ensuring the user owns the record.
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void deleteMeal(User user, Long mealId) {
         MealEntry entry = mealEntryRepository.findById(mealId)
                 .orElseThrow(() -> new IllegalArgumentException("Meal entry not found"));
