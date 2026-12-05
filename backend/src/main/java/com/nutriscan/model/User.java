@@ -1,5 +1,6 @@
 package com.nutriscan.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
@@ -26,6 +27,7 @@ public class User {
     private String email;
 
     // BCrypt-hashed password (NULL for users who register via Google OAuth)
+    @JsonIgnore
     @Column(name = "password_hash", length = 255)
     private String passwordHash;
 

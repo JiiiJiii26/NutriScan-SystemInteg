@@ -41,24 +41,36 @@ public class SecurityConfig {
                 .authenticationEntryPoint((request, response, authException) -> {
                     response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                     response.setContentType("application/json");
-                    response.getWriter().write("{\"error\":\"Unauthorized: Authentication required\"}");
+                    response.getWriter().write("{\"error\":\"Unauthorized: Authentication required\",\"status\":401}");
+                })
+                .accessDeniedHandler((request, response, accessDeniedException) -> {
+                    response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                    response.setContentType("application/json");
+                    response.getWriter().write("{\"error\":\"Forbidden: Access denied\",\"status\":403}");
                 })
             )
             .authorizeHttpRequests(auth -> auth
-                // Authenticated password change requires valid session
-                .requestMatchers("/api/auth/change-password").authenticated()
-                // Forgot & Reset password are open to public
-                .requestMatchers("/api/auth/forgot-password", "/api/auth/reset-password").permitAll()
-                // Other auth endpoints (login, register, logout)
-                .requestMatchers("/api/auth/**").permitAll()
+                // Authenticated password change requires STUDENT role
+                .requestMatchers("/api/auth/change-password").hasRole("STUDENT")
+                // Public authentication endpoints
+                .requestMatchers(
+                    "/api/auth/register",
+                    "/api/auth/login",
+                    "/api/auth/logout",
+                    "/api/auth/forgot-password",
+                    "/api/auth/reset-password"
+                ).permitAll()
                 // Protected Student features (Increment 1, 2, 3)
-                .requestMatchers("/api/profile/**").authenticated()
-                .requestMatchers("/api/me").authenticated()
-                .requestMatchers("/api/target/**").authenticated()
-                .requestMatchers("/api/meals/**").authenticated()
-                .requestMatchers("/api/products/**").authenticated()
-                // Other endpoints (root status, OAuth2 callbacks, static resources)
-                .anyRequest().permitAll()
+                .requestMatchers("/api/profile", "/api/profile/**").hasRole("STUDENT")
+                .requestMatchers("/api/me").hasRole("STUDENT")
+                .requestMatchers("/api/target", "/api/target/**").hasRole("STUDENT")
+                .requestMatchers("/api/meals", "/api/meals/**").hasRole("STUDENT")
+                .requestMatchers("/api/products", "/api/products/**").hasRole("STUDENT")
+                // Deny any other /api/** route unless authenticated as STUDENT
+                .requestMatchers("/api/**").hasRole("STUDENT")
+                // Root status, error endpoint, and OAuth2 callbacks
+                .requestMatchers("/", "/error", "/oauth2/**", "/login/**").permitAll()
+                .anyRequest().authenticated()
             )
             .sessionManagement(session -> session
                 .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
