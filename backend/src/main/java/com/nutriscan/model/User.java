@@ -1,7 +1,10 @@
 package com.nutriscan.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * User Entity representing a student account in NutriScan.
@@ -26,6 +29,7 @@ public class User {
     private String email;
 
     // BCrypt-hashed password (NULL for users who register via Google OAuth)
+    @JsonIgnore
     @Column(name = "password_hash", length = 255)
     private String passwordHash;
 
@@ -40,6 +44,19 @@ public class User {
     // Timestamp when the account was created
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
+
+    // Cascade delete child records when a User is removed
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @OneToOne(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    private CalorieTarget calorieTarget;
+
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<MealEntry> mealEntries = new ArrayList<>();
+
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<PasswordResetToken> passwordResetTokens = new ArrayList<>();
 
     // Default constructor required by JPA
     public User() {

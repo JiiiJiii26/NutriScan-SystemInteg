@@ -11,7 +11,9 @@ import java.time.LocalDateTime;
  * Maps directly to table 'password_reset_tokens'.
  */
 @Entity
-@Table(name = "password_reset_tokens")
+@Table(name = "password_reset_tokens", indexes = {
+    @Index(name = "idx_password_reset_tokens_token", columnList = "token")
+})
 public class PasswordResetToken {
 
     @Id

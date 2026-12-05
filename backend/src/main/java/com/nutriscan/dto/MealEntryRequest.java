@@ -13,17 +13,20 @@ public class MealEntryRequest {
     private String mealType;
 
     @NotBlank(message = "Product name is required")
-    @Size(max = 255, message = "Product name must not exceed 255 characters")
+    @Size(min = 1, max = 255, message = "Product name must be between 1 and 255 characters")
     private String productName;
 
+    @Size(max = 100, message = "Barcode must not exceed 100 characters")
     private String barcode;
 
     @NotNull(message = "Servings is required")
     @DecimalMin(value = "0.01", message = "Servings must be greater than zero")
+    @DecimalMax(value = "100.0", message = "Servings cannot exceed 100")
     private Double servings;
 
     @NotNull(message = "Calories per serving is required")
     @Min(value = 0, message = "Calories per serving cannot be negative")
+    @Max(value = 20000, message = "Calories per serving cannot exceed 20,000 kcal")
     private Integer caloriesPerServing;
 
     public MealEntryRequest() {

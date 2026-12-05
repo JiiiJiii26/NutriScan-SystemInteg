@@ -28,6 +28,7 @@ frontend/*.local
 .env.*
 !.env.example
 application-local.properties
+**/application-local.properties
 
 .maven/
 *.cookies.txt

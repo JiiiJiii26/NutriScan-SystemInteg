@@ -34,7 +34,7 @@ CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_token ON password_reset_tok
 CREATE TABLE IF NOT EXISTS calorie_targets (
     id BIGSERIAL PRIMARY KEY,
     user_id BIGINT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
-    daily_calories INT NOT NULL,
+    daily_calories INT NOT NULL CHECK (daily_calories >= 500 AND daily_calories <= 10000),
     updated_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
@@ -43,12 +43,12 @@ CREATE TABLE IF NOT EXISTS meal_entries (
     id BIGSERIAL PRIMARY KEY,
     user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     entry_date DATE NOT NULL,
-    meal_type VARCHAR(20) NOT NULL,
+    meal_type VARCHAR(20) NOT NULL CHECK (meal_type IN ('BREAKFAST', 'LUNCH', 'DINNER', 'SNACK')),
     product_name VARCHAR(255) NOT NULL,
     barcode VARCHAR(100),
-    servings DOUBLE PRECISION NOT NULL DEFAULT 1.0,
-    calories_per_serving INT NOT NULL,
-    total_calories INT NOT NULL,
+    servings DOUBLE PRECISION NOT NULL DEFAULT 1.0 CHECK (servings > 0),
+    calories_per_serving INT NOT NULL CHECK (calories_per_serving >= 0),
+    total_calories INT NOT NULL CHECK (total_calories >= 0),
     created_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 

@@ -34,7 +34,7 @@ public class TargetService {
     /**
      * Create or update the single daily calorie target for a user.
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public TargetResponse setTarget(User user, TargetRequest request) {
         if (request.getDailyCalories() == null || request.getDailyCalories() < 500 || request.getDailyCalories() > 10000) {
             throw new IllegalArgumentException("Daily calorie target must be between 500 and 10,000 kcal");
