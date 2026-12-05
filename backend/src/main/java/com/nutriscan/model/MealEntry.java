@@ -1,6 +1,7 @@
 package com.nutriscan.model;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.Check;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
@@ -14,6 +15,7 @@ import java.time.LocalDateTime;
 @Table(name = "meal_entries", indexes = {
     @Index(name = "idx_meal_entries_user_date", columnList = "user_id, entry_date")
 })
+@Check(constraints = "servings > 0 AND calories_per_serving >= 0 AND total_calories >= 0")
 public class MealEntry {
 
     @Id

@@ -18,12 +18,13 @@ export default function MealList({ meals = [], selectedDate, onMealChanged }) {
   const [caloriesPerServing, setCaloriesPerServing] = useState('');
   const [adding, setAdding] = useState(false);
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this meal entry?')) return;
+  const handleDelete = async (meal) => {
+    const label = meal?.productName ? `"${meal.productName}"` : 'this meal entry';
+    if (!window.confirm(`Are you sure you want to delete ${label}? This action cannot be undone.`)) return;
     setError('');
-    setDeletingId(id);
+    setDeletingId(meal.id);
     try {
-      await removeMeal(id);
+      await removeMeal(meal.id);
       if (onMealChanged) {
         onMealChanged();
       }
@@ -208,7 +209,7 @@ export default function MealList({ meals = [], selectedDate, onMealChanged }) {
                         <span className="logged-item-total">{meal.totalCalories} kcal</span>
                         <button
                           type="button"
-                          onClick={() => handleDelete(meal.id)}
+                          onClick={() => handleDelete(meal)}
                           disabled={deletingId === meal.id}
                           className="btn-delete-meal"
                           title="Delete entry"

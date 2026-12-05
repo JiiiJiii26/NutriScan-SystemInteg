@@ -1,6 +1,7 @@
 package com.nutriscan.model;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.Check;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
@@ -11,7 +12,10 @@ import java.time.LocalDateTime;
  * Only one active target exists per user.
  */
 @Entity
-@Table(name = "calorie_targets")
+@Table(name = "calorie_targets", uniqueConstraints = {
+    @UniqueConstraint(name = "uk_calorie_targets_user", columnNames = "user_id")
+})
+@Check(constraints = "daily_calories >= 500 AND daily_calories <= 10000")
 public class CalorieTarget {
 
     @Id
@@ -28,6 +32,12 @@ public class CalorieTarget {
 
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt = LocalDateTime.now();
+
+    @PrePersist
+    @PreUpdate
+    protected void touchUpdatedAt() {
+        this.updatedAt = LocalDateTime.now();
+    }
 
     public CalorieTarget() {
     }
