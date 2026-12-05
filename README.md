@@ -119,14 +119,16 @@ Before running the application, make sure you have the following installed on yo
 
 ## Step 2: Configuration Settings
 
-Edit `backend/src/main/resources/application.properties` to match your environment:
+Do **not** commit real database passwords or OAuth secrets to `application.properties`. Use environment variables or a git-ignored `.env` / `application-local.properties` file (see `.env.example`):
 
-### 1. PostgreSQL Credentials
+### 1. Database & Environment Variables
+`backend/src/main/resources/application.properties` uses environment variable placeholders:
 ```properties
-spring.datasource.url=jdbc:postgresql://localhost:5432/nutriscan_db
-spring.datasource.username=postgres
-spring.datasource.password=your_postgres_password
+spring.datasource.url=${DB_URL:jdbc:postgresql://localhost:5432/nutriscan_db}
+spring.datasource.username=${DB_USERNAME:postgres}
+spring.datasource.password=${DB_PASSWORD:default}
 ```
+Copy `.env.example` to `.env` in the repository root and set your `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `GOOGLE_CLIENT_ID`, and `GOOGLE_CLIENT_SECRET`. Both `.env` and `application-local.properties` are excluded via `.gitignore`.
 
 ### 2. Google OAuth 2.0 Credentials
 To enable Google Sign-In:
@@ -251,10 +253,33 @@ Follow these exact steps to demonstrate all required features:
 
 ---
 
-## Automated Tests
-Unit and integration tests for password hashing, duplicate accounts, and OAuth logic run using an in-memory test database:
+## Automated Tests (Backend)
+
+The backend test suite uses JUnit 5, Spring Boot Test, Spring Security Test, and MockMvc against an in-memory H2 database (`test` profile in `backend/src/test/resources/application-test.properties`), so **no external PostgreSQL or network connection is required** to run tests.
+
+### How to Run the Backend Tests
+Open a terminal in the `backend/` directory and run:
+
 ```bash
 cd backend
 mvn test
 ```
-All tests will execute and pass without requiring an external PostgreSQL instance to be active.
+
+If using the Maven wrapper (or the bundled Maven binary included in `backend/.maven/` on Windows):
+```bash
+# Using Maven Wrapper (Linux/macOS)
+./mvnw test
+
+# Using bundled Maven on Windows (if global mvn is not in PATH)
+.\.maven\apache-maven-3.9.6\bin\mvn.cmd test
+```
+
+### What the Test Suite Covers
+- **Service & Data Integrity Tests (`UserServiceTest`, `Increment3ServiceTest`):** BCrypt password hashing, duplicate email rejection, OAuth user creation, profile updates, password reset token expiration/single-use, calorie target validation, meal calorie calculation, and cross-user authorization.
+- **Hardening & Core Feature MockMvc Tests:**
+  - Authenticated valid meal logging & retrieval (`201 Created` / `200 OK`)
+  - DTO validation failures (`400 Bad Request` with consistent JSON `{ "error": ..., "status": 400 }`)
+  - Unauthenticated access rejection (`401 Unauthorized`)
+  - Cross-user / unauthorized access denial (`403 Forbidden` / `404 Not Found`)
+  - Open Food Facts API timeout resilience (`503` / `504` JSON error without crashing)
+  - Cascade deletion of user meals and calorie targets and verification that `passwordHash` is never leaked in responses.
