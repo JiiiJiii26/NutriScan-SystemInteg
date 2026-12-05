@@ -1,5 +1,6 @@
 package com.nutriscan.controller;
 
+import com.nutriscan.config.SecurityUtils;
 import com.nutriscan.dto.TargetRequest;
 import com.nutriscan.dto.TargetResponse;
 import com.nutriscan.model.User;
@@ -8,9 +9,7 @@ import com.nutriscan.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 
@@ -32,19 +31,9 @@ public class TargetController {
     }
 
     private User getAuthenticatedUser(Authentication authentication) {
-        if (authentication == null || !authentication.isAuthenticated() || authentication instanceof AnonymousAuthenticationToken) {
-            return null;
-        }
-
-        String email;
-        if (authentication.getPrincipal() instanceof OAuth2User oauth2User) {
-            email = oauth2User.getAttribute("email");
-        } else {
-            email = authentication.getName();
-        }
-
+        String email = SecurityUtils.getAuthenticatedEmail(authentication);
         if (email == null) return null;
-        return userService.findByEmail(email.trim().toLowerCase()).orElse(null);
+        return userService.findByEmail(email).orElse(null);
     }
 
     /**

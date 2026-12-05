@@ -1,5 +1,6 @@
 package com.nutriscan.controller;
 
+import com.nutriscan.config.SecurityUtils;
 import com.nutriscan.dto.*;
 import com.nutriscan.model.User;
 import com.nutriscan.service.UserService;
@@ -10,7 +11,6 @@ import jakarta.validation.Valid;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -18,7 +18,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.validation.BindingResult;
@@ -55,14 +54,7 @@ public class AuthController {
      * Helper to extract current authenticated user's email.
      */
     private String getAuthenticatedEmail(Authentication authentication) {
-        if (authentication == null || !authentication.isAuthenticated() || authentication instanceof AnonymousAuthenticationToken) {
-            return null;
-        }
-
-        if (authentication.getPrincipal() instanceof OAuth2User oauth2User) {
-            return oauth2User.getAttribute("email");
-        }
-        return authentication.getName();
+        return SecurityUtils.getAuthenticatedEmail(authentication);
     }
 
     /**
