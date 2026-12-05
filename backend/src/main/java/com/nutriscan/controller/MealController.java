@@ -47,28 +47,15 @@ public class MealController {
      */
     @PostMapping
     public ResponseEntity<?> logMeal(@Valid @RequestBody MealEntryRequest request,
-                                    BindingResult bindingResult,
                                     Authentication authentication) {
         User user = getAuthenticatedUser(authentication);
         if (user == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(Map.of("error", "Unauthorized: Please log in to log meals"));
+                    .body(Map.of("error", "Unauthorized: Please log in to log meals", "status", 401));
         }
 
-        if (bindingResult.hasErrors()) {
-            String firstError = bindingResult.getAllErrors().get(0).getDefaultMessage();
-            return ResponseEntity.badRequest().body(Map.of("error", firstError));
-        }
-
-        try {
-            MealEntryResponse response = mealService.logMeal(user, request);
-            return ResponseEntity.status(HttpStatus.CREATED).body(response);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Map.of("error", "Failed to log meal entry"));
-        }
+        MealEntryResponse response = mealService.logMeal(user, request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     /**
@@ -84,7 +71,7 @@ public class MealController {
         User user = getAuthenticatedUser(authentication);
         if (user == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(Map.of("error", "Unauthorized: Please log in to view meals"));
+                    .body(Map.of("error", "Unauthorized: Please log in to view meals", "status", 401));
         }
 
         LocalDate targetDate = (date != null) ? date : LocalDate.now();
@@ -105,7 +92,7 @@ public class MealController {
         User user = getAuthenticatedUser(authentication);
         if (user == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(Map.of("error", "Unauthorized: Please log in to view meal summary"));
+                    .body(Map.of("error", "Unauthorized: Please log in to view meal summary", "status", 401));
         }
 
         LocalDate targetDate = (date != null) ? date : LocalDate.now();
@@ -122,21 +109,14 @@ public class MealController {
         User user = getAuthenticatedUser(authentication);
         if (user == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(Map.of("error", "Unauthorized: Please log in to delete meals"));
+                    .body(Map.of("error", "Unauthorized: Please log in to delete meals", "status", 401));
         }
 
         try {
             mealService.deleteMeal(user, id);
             return ResponseEntity.ok(Map.of("message", "Meal entry deleted successfully"));
-        } catch (AccessDeniedException e) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                    .body(Map.of("error", e.getMessage()));
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(Map.of("error", e.getMessage()));
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Map.of("error", "Failed to delete meal entry"));
+            throw new com.nutriscan.exception.ResourceNotFoundException(e.getMessage());
         }
     }
 }

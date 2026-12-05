@@ -61,29 +61,18 @@ public class ProfileController {
      */
     @PutMapping
     public ResponseEntity<?> updateProfile(@Valid @RequestBody UpdateProfileRequest request,
-                                          BindingResult bindingResult,
                                           Authentication authentication) {
         String email = getAuthenticatedEmail(authentication);
         if (email == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(Map.of("error", "Unauthorized: Please log in to update profile"));
-        }
-
-        if (bindingResult.hasErrors()) {
-            String firstError = bindingResult.getAllErrors().get(0).getDefaultMessage();
-            return ResponseEntity.badRequest().body(Map.of("error", firstError));
+                    .body(Map.of("error", "Unauthorized: Please log in to update profile", "status", 401));
         }
 
         try {
             User updatedUser = userService.updateProfile(email, request);
             return ResponseEntity.ok(userService.toUserResponse(updatedUser));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         } catch (DataIntegrityViolationException e) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Email is already registered"));
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Map.of("error", "Failed to update profile. Please try again."));
+            throw new IllegalArgumentException("Email is already registered");
         }
     }
 }

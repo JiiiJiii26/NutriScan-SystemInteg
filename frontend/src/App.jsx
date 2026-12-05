@@ -9,6 +9,7 @@ import Dashboard from './pages/Dashboard';
 import Profile from './pages/Profile';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
+import NotFound from './pages/NotFound';
 
 // Root redirect handler
 function HomeRedirect() {
@@ -59,8 +60,8 @@ export default function App() {
                 }
               />
 
-              {/* Catch-all fallback */}
-              <Route path="*" element={<Navigate to="/" replace />} />
+              {/* Catch-all 404 fallback */}
+              <Route path="*" element={<NotFound />} />
             </Routes>
           </main>
           <footer className="app-footer">

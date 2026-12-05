@@ -60,27 +60,14 @@ public class TargetController {
      */
     @PostMapping
     public ResponseEntity<?> setTarget(@Valid @RequestBody TargetRequest request,
-                                      BindingResult bindingResult,
                                       Authentication authentication) {
         User user = getAuthenticatedUser(authentication);
         if (user == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(Map.of("error", "Unauthorized: Please log in to set calorie target"));
+                    .body(Map.of("error", "Unauthorized: Please log in to set calorie target", "status", 401));
         }
 
-        if (bindingResult.hasErrors()) {
-            String firstError = bindingResult.getAllErrors().get(0).getDefaultMessage();
-            return ResponseEntity.badRequest().body(Map.of("error", firstError));
-        }
-
-        try {
-            TargetResponse response = targetService.setTarget(user, request);
-            return ResponseEntity.ok(response);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Map.of("error", "Failed to save calorie target"));
-        }
+        TargetResponse response = targetService.setTarget(user, request);
+        return ResponseEntity.ok(response);
     }
 }
