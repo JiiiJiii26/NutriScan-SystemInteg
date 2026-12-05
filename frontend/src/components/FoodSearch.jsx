@@ -46,6 +46,8 @@ export default function FoodSearch({ selectedDate, onMealLogged }) {
     } catch (err) {
       if (err.status === 404) {
         setResults([]);
+      } else if (err.status === 503 || err.status === 504) {
+        setError(err.message || 'Food database is currently unavailable. Please try again later.');
       } else {
         setError(err.message || 'Unable to retrieve product information. Please try again.');
       }
@@ -149,8 +151,8 @@ export default function FoodSearch({ selectedDate, onMealLogged }) {
       </form>
 
       {/* Notifications */}
-      {addSuccess && <div className="alert alert-success mt-2">{addSuccess}</div>}
-      {error && <div className="alert alert-danger mt-2">{error}</div>}
+      {addSuccess && <div className="alert alert-success mt-2" role="status">{addSuccess}</div>}
+      {error && <div className="alert alert-danger mt-2" role="alert">{error}</div>}
 
       {/* Search Results Display */}
       {loading && (
